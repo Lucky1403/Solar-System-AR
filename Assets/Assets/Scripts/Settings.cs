@@ -1,64 +1,87 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class Settings : MonoBehaviour
 {
-    [Header("Planet Toggles")]
-    public List<PlanetTogglePair> planetToggles;
-
     [System.Serializable]
-    public struct PlanetTogglePair
+    public class PlanetTogglePair
     {
         public GameObject planetObject;
         public Toggle toggle;
     }
 
+    [Header("Focus Mode")]
+    public Toggle focusModeToggle;
+    public GameObject planetListContainer;
+
+    [Header("Planet Toggles")]
+    public List<PlanetTogglePair> planetToggles;
+
     [Header("Other Settings")]
     public GameObject[] OrbitRings;
     public AudioSource[] audioSources;
-    
-    void Start()
+
+    private void Start()
     {
+        // Focus Mode Toggle
+        focusModeToggle.onValueChanged.AddListener(OnFocusModeChanged);
+
+        // Planet Toggles
         foreach (PlanetTogglePair pair in planetToggles)
         {
-            pair.toggle.onValueChanged.AddListener((isOn) => OnPlanetToggleChanged(pair, isOn));
+            PlanetTogglePair localPair = pair;
+
+            pair.toggle.onValueChanged.AddListener(
+                (isOn) => OnPlanetToggleChanged(localPair, isOn)
+            );
         }
 
-        if(planetToggles.Count > 0)
-        {
-            OnPlanetToggleChanged(planetToggles[0], planetToggles[0].toggle.isOn);  
-        }
+        // Initialize Focus Mode State
+        OnFocusModeChanged(focusModeToggle.isOn);
 
+        // Initialize Orbits
         foreach (GameObject orbitRing in OrbitRings)
         {
             orbitRing.SetActive(true);
         }
 
+        // Initialize Audio
         foreach (AudioSource audio in audioSources)
         {
             audio.enabled = true;
         }
     }
 
-    private void OnPlanetToggleChanged(PlanetTogglePair selectedPair, bool isOn)
+    private void OnFocusModeChanged(bool isOn)
     {
-       if(isOn)
+        // Show/hide planet list
+        planetListContainer.SetActive(isOn);
+
+        if (!isOn)
         {
-            foreach(PlanetTogglePair pair in planetToggles)
+            // Focus Mode OFF -> Show all planets
+            foreach (PlanetTogglePair pair in planetToggles)
             {
-                if(pair.toggle != selectedPair.toggle)
-                {
-                    pair.toggle.SetIsOnWithoutNotify(false);
-                    pair.planetObject.SetActive(false);
-                }
-                else
-                {
-                    pair.planetObject.SetActive(true);
-                }
+                pair.planetObject.SetActive(true);
             }
+        }
+        else
+        {
+            // Focus Mode ON -> Apply toggle states
+            foreach (PlanetTogglePair pair in planetToggles)
+            {
+                pair.planetObject.SetActive(pair.toggle.isOn);
+            }
+        }
+    }
+
+    private void OnPlanetToggleChanged(PlanetTogglePair pair, bool isOn)
+    {
+        // Only allow planet toggles to affect planets when Focus Mode is ON
+        if (focusModeToggle.isOn)
+        {
+            pair.planetObject.SetActive(isOn);
         }
     }
 
